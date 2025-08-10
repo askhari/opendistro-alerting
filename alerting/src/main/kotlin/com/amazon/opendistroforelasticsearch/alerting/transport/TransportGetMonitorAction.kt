@@ -77,49 +77,42 @@ class TransportGetMonitorAction @Inject constructor(
             return
         }
 
-        /*
-         * Remove security context before you call elasticsearch api's. By this time, permissions required
-         * to call this api are validated.
-         * Once system-indices [https://github.com/opendistro-for-elasticsearch/security/issues/666] is done, we
-         * might further improve this logic. Also change try to kotlin-use for auto-closable.
-         */
-        client.threadPool().threadContext.stashContext().use {
-            client.get(getRequest, object : ActionListener<GetResponse> {
-                override fun onResponse(response: GetResponse) {
-                    if (!response.isExists) {
-                        actionListener.onFailure(
-                            AlertingException.wrap(ElasticsearchStatusException("Monitor not found.", RestStatus.NOT_FOUND)))
-                        return
-                    }
+        // Preserve the user's security context to avoid running as _system
+        client.get(getRequest, object : ActionListener<GetResponse> {
+            override fun onResponse(response: GetResponse) {
+                if (!response.isExists) {
+                    actionListener.onFailure(
+                        AlertingException.wrap(ElasticsearchStatusException("Monitor not found.", RestStatus.NOT_FOUND)))
+                    return
+                }
 
-                    var monitor: Monitor? = null
-                    if (!response.isSourceEmpty) {
-                        XContentHelper.createParser(xContentRegistry, LoggingDeprecationHandler.INSTANCE,
-                            response.sourceAsBytesRef, XContentType.JSON).use { xcp ->
-                            monitor = ScheduledJob.parse(xcp, response.id, response.version) as Monitor
+                var monitor: Monitor? = null
+                if (!response.isSourceEmpty) {
+                    XContentHelper.createParser(xContentRegistry, LoggingDeprecationHandler.INSTANCE,
+                        response.sourceAsBytesRef, XContentType.JSON).use { xcp ->
+                        monitor = ScheduledJob.parse(xcp, response.id, response.version) as Monitor
 
-                            // security is enabled and filterby is enabled
-                            if (!checkUserFilterByPermissions(
-                                    filterByEnabled,
-                                    user,
-                                    monitor?.user,
-                                    actionListener,
-                                    "monitor",
-                                    getMonitorRequest.monitorId)) {
-                                return
-                            }
+                        // security is enabled and filterby is enabled
+                        if (!checkUserFilterByPermissions(
+                                filterByEnabled,
+                                user,
+                                monitor?.user,
+                                actionListener,
+                                "monitor",
+                                getMonitorRequest.monitorId)) {
+                            return
                         }
                     }
-
-                    actionListener.onResponse(
-                        GetMonitorResponse(response.id, response.version, response.seqNo, response.primaryTerm, RestStatus.OK, monitor)
-                    )
                 }
 
-                override fun onFailure(t: Exception) {
-                    actionListener.onFailure(AlertingException.wrap(t))
-                }
-            })
-        }
+                actionListener.onResponse(
+                    GetMonitorResponse(response.id, response.version, response.seqNo, response.primaryTerm, RestStatus.OK, monitor)
+                )
+            }
+
+            override fun onFailure(t: Exception) {
+                actionListener.onFailure(AlertingException.wrap(t))
+            }
+        })
     }
 }

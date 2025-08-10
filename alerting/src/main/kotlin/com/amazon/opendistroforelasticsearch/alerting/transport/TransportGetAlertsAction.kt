@@ -116,9 +116,10 @@ class TransportGetAlertsAction @Inject constructor(
                     .size(tableProp.size)
                     .from(tableProp.startIndex)
 
-            client.threadPool().threadContext.stashContext().use {
-                resolve(searchSourceBuilder, actionListener, user)
-            }
+            // Do not stash the thread context here, as it clears security headers and causes
+            // the request to run as _system, leading to unauthorized errors under x-pack.
+            // We need to preserve the authenticated user's security context for the search call.
+            resolve(searchSourceBuilder, actionListener, user)
         }
 
         fun resolve(

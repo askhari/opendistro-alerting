@@ -184,7 +184,9 @@ class ElasticThreadContextElement(private val threadContext: ThreadContext) : Th
         get() = Key
 
     override fun restoreThreadContext(context: CoroutineContext, oldState: Unit) {
-        this.context = threadContext.stashContext()
+        // Use newStoredContext(true) to capture the current thread context without clearing security headers.
+        // Using stashContext() here could clear security headers and cause requests to run as _system.
+        this.context = threadContext.newStoredContext(true)
     }
 
     override fun updateThreadContext(context: CoroutineContext) = this.context.close()

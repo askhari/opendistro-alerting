@@ -47,58 +47,55 @@ class TransportExecuteMonitorAction @Inject constructor(
         log.debug("User and roles string from thread context: $userStr")
         val user: User? = User.parse(userStr)
 
-        client.threadPool().threadContext.stashContext().use {
-            val executeMonitor = fun(monitor: Monitor) {
-                // Launch the coroutine with the clients threadContext. This is needed to preserve authentication information
-                // stored on the threadContext set by the security plugin when using the Alerting plugin with the Security plugin.
-                // runner.launch(ElasticThreadContextElement(client.threadPool().threadContext)) {
-                runner.launch {
-                    val (periodStart, periodEnd) =
-                            monitor.schedule.getPeriodEndingAt(Instant.ofEpochMilli(execMonitorRequest.requestEnd.millis))
-                    try {
-                        val monitorRunResult = runner.runMonitor(monitor, periodStart, periodEnd, execMonitorRequest.dryrun)
-                        withContext(Dispatchers.IO) {
-                            actionListener.onResponse(ExecuteMonitorResponse(monitorRunResult))
-                        }
-                    } catch (e: Exception) {
-                        log.error("Unexpected error running monitor", e)
-                        withContext(Dispatchers.IO) {
-                            actionListener.onFailure(AlertingException.wrap(e))
-                        }
+        // Preserve the user's security context to avoid running as _system
+        val executeMonitor = fun(monitor: Monitor) {
+            // Launch the coroutine; authentication info is already on the threadContext provided by the transport layer
+            runner.launch {
+                val (periodStart, periodEnd) =
+                        monitor.schedule.getPeriodEndingAt(Instant.ofEpochMilli(execMonitorRequest.requestEnd.millis))
+                try {
+                    val monitorRunResult = runner.runMonitor(monitor, periodStart, periodEnd, execMonitorRequest.dryrun)
+                    withContext(Dispatchers.IO) {
+                        actionListener.onResponse(ExecuteMonitorResponse(monitorRunResult))
+                    }
+                } catch (e: Exception) {
+                    log.error("Unexpected error running monitor", e)
+                    withContext(Dispatchers.IO) {
+                        actionListener.onFailure(AlertingException.wrap(e))
                     }
                 }
             }
+        }
 
-            if (execMonitorRequest.monitorId != null) {
-                val getRequest = GetRequest(ScheduledJob.SCHEDULED_JOBS_INDEX).id(execMonitorRequest.monitorId)
-                client.get(getRequest, object : ActionListener<GetResponse> {
-                    override fun onResponse(response: GetResponse) {
-                        if (!response.isExists) {
-                            actionListener.onFailure(AlertingException.wrap(
-                                    ElasticsearchStatusException("Can't find monitor with id: ${response.id}", RestStatus.NOT_FOUND)
-                            ))
-                            return
-                        }
-                        if (!response.isSourceEmpty) {
-                            XContentHelper.createParser(xContentRegistry, LoggingDeprecationHandler.INSTANCE,
-                                    response.sourceAsBytesRef, XContentType.JSON).use { xcp ->
-                                val monitor = ScheduledJob.parse(xcp, response.id, response.version) as Monitor
-                                executeMonitor(monitor)
-                            }
+        if (execMonitorRequest.monitorId != null) {
+            val getRequest = GetRequest(ScheduledJob.SCHEDULED_JOBS_INDEX).id(execMonitorRequest.monitorId)
+            client.get(getRequest, object : ActionListener<GetResponse> {
+                override fun onResponse(response: GetResponse) {
+                    if (!response.isExists) {
+                        actionListener.onFailure(AlertingException.wrap(
+                                ElasticsearchStatusException("Can't find monitor with id: ${response.id}", RestStatus.NOT_FOUND)
+                        ))
+                        return
+                    }
+                    if (!response.isSourceEmpty) {
+                        XContentHelper.createParser(xContentRegistry, LoggingDeprecationHandler.INSTANCE,
+                                response.sourceAsBytesRef, XContentType.JSON).use { xcp ->
+                            val monitor = ScheduledJob.parse(xcp, response.id, response.version) as Monitor
+                            executeMonitor(monitor)
                         }
                     }
-
-                    override fun onFailure(t: Exception) {
-                        actionListener.onFailure(AlertingException.wrap(t))
-                    }
-                })
-            } else {
-                val monitor = when (user?.name.isNullOrEmpty()) {
-                    true -> execMonitorRequest.monitor as Monitor
-                    false -> (execMonitorRequest.monitor as Monitor).copy(user = user)
                 }
-                executeMonitor(monitor)
+
+                override fun onFailure(t: Exception) {
+                    actionListener.onFailure(AlertingException.wrap(t))
+                }
+            })
+        } else {
+            val monitor = when (user?.name.isNullOrEmpty()) {
+                true -> execMonitorRequest.monitor as Monitor
+                false -> (execMonitorRequest.monitor as Monitor).copy(user = user)
             }
+            executeMonitor(monitor)
         }
     }
 }

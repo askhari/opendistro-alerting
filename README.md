@@ -39,6 +39,25 @@ Please see our [documentation](https://opendistro.github.io/for-elasticsearch-do
 
 ## Build
 
+### Artifacts ZIP
+
+To create a single zip containing the built artifacts from all subprojects (plugin bundle and jars), run:
+
+```
+./gradlew artifactsZip
+```
+
+The resulting file will be created at:
+
+- build/distributions/alerting-artifacts-<version>.zip
+
+Its contents include:
+- alerting/<plugin-zip-from-alerting-module>
+- core/<core-jars>
+- notification/<notification-jars>
+
+You can still build each subproject independently using the standard tasks documented below.
+
 This package is organized into subprojects, most of which contribute JARs to the top-level plugin in the `alerting` subproject.
 
 All subprojects in this package use the [Gradle](https://docs.gradle.org/current/userguide/userguide.html) build system. Gradle comes with excellent documentation that should be your first stop when trying to figure out how to operate or modify the build.

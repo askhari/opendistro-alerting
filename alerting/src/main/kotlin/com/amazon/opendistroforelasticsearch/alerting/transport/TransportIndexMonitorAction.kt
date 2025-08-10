@@ -141,10 +141,8 @@ class TransportIndexMonitorAction @Inject constructor(
                 .source(SearchSourceBuilder.searchSource().size(1).query(QueryBuilders.matchAllQuery()))
         client.search(searchRequest, object : ActionListener<SearchResponse> {
             override fun onResponse(searchResponse: SearchResponse) {
-                // User has read access to configured indices in the monitor, now create monitor with out user context.
-                client.threadPool().threadContext.stashContext().use {
-                    IndexMonitorHandler(client, actionListener, request, user).resolveUserAndStart()
-                }
+                // User has read access to configured indices in the monitor, now create monitor while preserving user context.
+                IndexMonitorHandler(client, actionListener, request, user).resolveUserAndStart()
             }
 
             //  Due to below issue with security plugin, we get security_exception when invalid index name is mentioned.
@@ -174,9 +172,8 @@ class TransportIndexMonitorAction @Inject constructor(
         request: IndexMonitorRequest,
         user: User?
     ) {
-        client.threadPool().threadContext.stashContext().use {
-            IndexMonitorHandler(client, actionListener, request, user).resolveUserAndStartForAD()
-        }
+        // Preserve the user's security context to avoid running as _system
+        IndexMonitorHandler(client, actionListener, request, user).resolveUserAndStartForAD()
     }
 
     inner class IndexMonitorHandler(

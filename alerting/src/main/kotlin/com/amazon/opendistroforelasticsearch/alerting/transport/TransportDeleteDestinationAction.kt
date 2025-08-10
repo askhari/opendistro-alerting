@@ -78,9 +78,8 @@ class TransportDeleteDestinationAction @Inject constructor(
         if (!checkFilterByUserBackendRoles(filterByEnabled, user, actionListener)) {
             return
         }
-        client.threadPool().threadContext.stashContext().use {
-            DeleteDestinationHandler(client, actionListener, deleteRequest, user, request.destinationId).resolveUserAndStart()
-        }
+        // Preserve the user's security context to avoid running as _system
+        DeleteDestinationHandler(client, actionListener, deleteRequest, user, request.destinationId).resolveUserAndStart()
     }
 
     inner class DeleteDestinationHandler(

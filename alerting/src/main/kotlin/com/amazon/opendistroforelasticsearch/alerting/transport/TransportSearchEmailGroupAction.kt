@@ -61,16 +61,15 @@ class TransportSearchEmailGroupAction @Inject constructor(
             return
         }
 
-        client.threadPool().threadContext.stashContext().use {
-            client.search(searchRequest, object : ActionListener<SearchResponse> {
-                override fun onResponse(response: SearchResponse) {
-                    actionListener.onResponse(response)
-                }
+        // Preserve the user's security context to avoid running as _system
+        client.search(searchRequest, object : ActionListener<SearchResponse> {
+            override fun onResponse(response: SearchResponse) {
+                actionListener.onResponse(response)
+            }
 
-                override fun onFailure(e: Exception) {
-                    actionListener.onFailure(e)
-                }
-            })
-        }
+            override fun onFailure(e: Exception) {
+                actionListener.onFailure(e)
+            }
+        })
     }
 }

@@ -76,9 +76,8 @@ class TransportDeleteMonitorAction @Inject constructor(
         if (!checkFilterByUserBackendRoles(filterByEnabled, user, actionListener)) {
             return
         }
-        client.threadPool().threadContext.stashContext().use {
-            DeleteMonitorHandler(client, actionListener, deleteRequest, user, request.monitorId).resolveUserAndStart()
-        }
+        // Preserve the user's security context to avoid running as _system
+        DeleteMonitorHandler(client, actionListener, deleteRequest, user, request.monitorId).resolveUserAndStart()
     }
 
     inner class DeleteMonitorHandler(

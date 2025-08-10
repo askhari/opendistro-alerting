@@ -75,9 +75,8 @@ class TransportIndexDestinationAction @Inject constructor(
         if (!checkFilterByUserBackendRoles(filterByEnabled, user, actionListener)) {
             return
         }
-        client.threadPool().threadContext.stashContext().use {
-            IndexDestinationHandler(client, actionListener, request, user).resolveUserAndStart()
-        }
+        // Preserve the user's security context to avoid running as _system
+        IndexDestinationHandler(client, actionListener, request, user).resolveUserAndStart()
     }
 
     inner class IndexDestinationHandler(

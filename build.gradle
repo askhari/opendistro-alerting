@@ -24,11 +24,24 @@ buildscript {
     repositories {
         mavenCentral()
         maven { url "https://plugins.gradle.org/m2/" }
+        // Deprecated but kept for legacy artifacts used by this project
         jcenter()
+        // Additional mirrors for legacy artifacts previously hosted on JCenter/Bintray
+        maven { url "https://repo.gradle.org/gradle/libs-releases" }
+        maven { url "https://netflixoss.jfrog.io/artifactory/libs-release" }
+        maven { url "https://netflixoss.jfrog.io/artifactory/gradle-plugins" }
+        maven { url "https://plugins.gradle.org/m2/" }
+        // Elasticsearch build tools and artifacts
+        maven { url "https://artifacts.elastic.co/maven" }
+        // Open Distro (AWS) releases for common-utils and others
+        maven { url "https://aws.oss.sonatype.org/content/repositories/releases/" }
     }
     dependencies {
-        classpath "org.elasticsearch.gradle:build-tools:${es_version}"
+        //classpath "org.elasticsearch.gradle:build-tools:${es_version}"
+        classpath "org.elasticsearch.gradle:build-tools:7.17.29"
         classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:${kotlin_version}"
+        // Shadow plugin needed by :notification module (compatible with Gradle 7.x)
+        classpath "gradle.plugin.com.github.johnrengelman:shadow:7.1.2"
     }
 }
 
@@ -44,6 +57,9 @@ apply from: 'build-tools/merged-coverage.gradle'
 ext {
     opendistroVersion = "${version}"
     isSnapshot = "true" == System.getProperty("build.snapshot", "true")
+    // Make these versions available to all subprojects (not just buildscript)
+    es_version = '7.10.2'
+    kotlin_version = '1.3.72'
 }
 
 allprojects {
@@ -103,3 +119,36 @@ task ktlintFormat(type: JavaExec, group: "formatting") {
 }
 
 check.dependsOn ktlint
+
+// Aggregate built artifacts into a single zip for distribution
+// This task collects:
+//  - The Elasticsearch plugin bundle zip from :alerting (build/distributions)
+//  - JARs from :core (build/libs)
+//  - JARs (shadow) from :notification (build/libs)
+// and packages them into build/distributions/alerting-artifacts-<version>.zip
+
+task artifactsZip(type: Zip, group: "distribution") {
+    description = "Zips built artifacts from all subprojects into a single archive."
+
+    // Ensure artifacts exist
+    dependsOn(":alerting:bundlePlugin")
+    dependsOn(":alerting-core:assemble")
+    dependsOn(":alerting-notification:shadowJar")
+
+    // Collect files from the known output locations
+    from(file("${project(":alerting").buildDir}/distributions")) {
+        include "*.zip"
+        into "alerting"
+    }
+    from(file("${project(":alerting-core").buildDir}/libs")) {
+        include "*.jar"
+        into "core"
+    }
+    from(file("${project(":alerting-notification").buildDir}/libs")) {
+        include "*.jar"
+        into "notification"
+    }
+
+    destinationDirectory = layout.buildDirectory.dir("distributions")
+    archiveFileName = provider { "alerting-artifacts-${version}.zip" }
+}

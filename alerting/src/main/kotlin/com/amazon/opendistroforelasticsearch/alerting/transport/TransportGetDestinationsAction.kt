@@ -118,9 +118,8 @@ class TransportGetDestinationsAction @Inject constructor(
             }
             searchSourceBuilder.query(queryBuilder)
 
-            client.threadPool().threadContext.stashContext().use {
-                resolve(searchSourceBuilder, actionListener, user)
-            }
+            // Preserve the user's security context to avoid running as _system
+            resolve(searchSourceBuilder, actionListener, user)
     }
 
     fun resolve(

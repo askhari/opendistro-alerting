@@ -15,5 +15,15 @@
 
 repositories {
     mavenCentral()
+    // Deprecated but kept for legacy artifacts used by this project
     jcenter()
+    // Additional mirrors for legacy artifacts previously hosted on JCenter/Bintray
+    maven { url "https://repo.gradle.org/gradle/libs-releases" }
+    maven { url "https://netflixoss.jfrog.io/artifactory/libs-release" }
+    maven { url "https://netflixoss.jfrog.io/artifactory/gradle-plugins" }
+    maven { url "https://plugins.gradle.org/m2/" }
+    // Elasticsearch build tools and artifacts
+    maven { url "https://artifacts.elastic.co/maven" }
+    // Open Distro (AWS) releases for common-utils and others
+    maven { url "https://aws.oss.sonatype.org/content/repositories/releases/" }
 }

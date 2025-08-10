@@ -350,12 +350,12 @@ class MonitorRunner(
 
     /**
      * We moved anomaly result index to system index list. So common user could not directly query
-     * this index any more. This method will stash current thread context to pass security check.
-     * So monitor job can access anomaly result index. We will add monitor user roles filter in
-     * search query to only return documents the monitor user can access.
+     * this index any more. Preserve the current thread context (including security headers)
+     * so the monitor job executes under the authenticated user when accessing anomaly result indices.
+     * We will add monitor user roles filter in search query to only return documents the monitor user can access.
      *
      * On alerting Kibana, monitor users can only see detectors that they have read access. So they
-     * can't create monitor on other user's detector which they have no read access. Even they know
+     * can't create monitor on other user's detector which they have no read access. Even if they know
      * other user's detector id and use it to create monitor, this method will only return anomaly
      * results they can read.
      */
@@ -376,7 +376,8 @@ class MonitorRunner(
             }
 
             // Add user role filter for AD result
-            client.threadPool().threadContext.stashContext().use {
+            // Preserve the user's security context to avoid running as _system which can cause permission issues.
+            client.threadPool().threadContext.newStoredContext(true).use {
                 // Currently we have no way to verify if user has AD read permission or not. So we always add user
                 // role filter here no matter AD backend role filter enabled or not. If we don't add user role filter
                 // when AD backend filter disabled, user can run monitor on any detector and get anomaly data even

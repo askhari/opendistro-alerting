@@ -65,16 +65,15 @@ class TransportDeleteEmailGroupAction @Inject constructor(
 
         val deleteRequest = DeleteRequest(ScheduledJob.SCHEDULED_JOBS_INDEX, request.emailGroupID)
             .setRefreshPolicy(request.refreshPolicy)
-        client.threadPool().threadContext.stashContext().use {
-            client.delete(deleteRequest, object : ActionListener<DeleteResponse> {
-                override fun onResponse(response: DeleteResponse) {
-                    actionListener.onResponse(response)
-                }
+        // Preserve the user's security context to avoid running as _system
+        client.delete(deleteRequest, object : ActionListener<DeleteResponse> {
+            override fun onResponse(response: DeleteResponse) {
+                actionListener.onResponse(response)
+            }
 
-                override fun onFailure(t: Exception) {
-                    actionListener.onFailure(t)
-                }
-            })
-        }
+            override fun onFailure(t: Exception) {
+                actionListener.onFailure(t)
+            }
+        })
     }
 }

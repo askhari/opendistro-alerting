@@ -43,9 +43,8 @@ class TransportAcknowledgeAlertAction @Inject constructor(
 ) {
 
     override fun doExecute(task: Task, request: AcknowledgeAlertRequest, actionListener: ActionListener<AcknowledgeAlertResponse>) {
-        client.threadPool().threadContext.stashContext().use {
-            AcknowledgeHandler(client, actionListener, request).start()
-        }
+        // Preserve the user's security context to avoid running as _system
+        AcknowledgeHandler(client, actionListener, request).start()
     }
 
     inner class AcknowledgeHandler(

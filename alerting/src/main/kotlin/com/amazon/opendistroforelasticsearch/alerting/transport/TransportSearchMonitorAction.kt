@@ -57,9 +57,8 @@ class TransportSearchMonitorAction @Inject constructor(
         log.debug("User and roles string from thread context: $userStr")
         val user: User? = User.parse(userStr)
 
-        client.threadPool().threadContext.stashContext().use {
-            resolve(searchMonitorRequest, actionListener, user)
-        }
+        // Preserve the user's security context to avoid running as _system
+        resolve(searchMonitorRequest, actionListener, user)
     }
 
     fun resolve(searchMonitorRequest: SearchMonitorRequest, actionListener: ActionListener<SearchResponse>, user: User?) {
