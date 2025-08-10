@@ -22,6 +22,7 @@ import com.amazon.opendistroforelasticsearch.alerting.core.JobRunner
 import com.amazon.opendistroforelasticsearch.alerting.core.model.ScheduledJob
 import com.amazon.opendistroforelasticsearch.alerting.core.model.SearchInput
 import com.amazon.opendistroforelasticsearch.alerting.elasticapi.InjectorContextElement
+import com.amazon.opendistroforelasticsearch.alerting.elasticapi.ElasticThreadContextElement
 import com.amazon.opendistroforelasticsearch.alerting.elasticapi.convertToMap
 import com.amazon.opendistroforelasticsearch.alerting.elasticapi.firstFailureOrNull
 import com.amazon.opendistroforelasticsearch.alerting.elasticapi.retry
@@ -114,7 +115,7 @@ class MonitorRunner(
 
     private lateinit var runnerSupervisor: Job
     override val coroutineContext: CoroutineContext
-        get() = Dispatchers.Default + runnerSupervisor
+        get() = Dispatchers.Default + runnerSupervisor + ElasticThreadContextElement(threadPool.threadContext)
 
     @Volatile private var retryPolicy =
         BackoffPolicy.constantBackoff(ALERT_BACKOFF_MILLIS.get(settings), ALERT_BACKOFF_COUNT.get(settings))
@@ -230,7 +231,7 @@ class MonitorRunner(
             return monitorResult.copy(error = e)
         }
         if (!isADMonitor(monitor)) {
-            runBlocking(InjectorContextElement(monitor.id, settings, threadPool.threadContext, roles)) {
+            runBlocking(InjectorContextElement(monitor.id, settings, threadPool.threadContext, roles) + ElasticThreadContextElement(threadPool.threadContext)) {
                 monitorResult = monitorResult.copy(inputResults = collectInputResults(monitor, periodStart, periodEnd))
             }
         } else {

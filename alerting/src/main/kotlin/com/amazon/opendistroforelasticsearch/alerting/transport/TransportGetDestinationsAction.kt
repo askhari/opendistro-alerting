@@ -23,8 +23,8 @@ import com.amazon.opendistroforelasticsearch.alerting.elasticapi.addFilter
 import com.amazon.opendistroforelasticsearch.alerting.model.destination.Destination
 import com.amazon.opendistroforelasticsearch.alerting.settings.AlertingSettings
 import com.amazon.opendistroforelasticsearch.alerting.util.AlertingException
-import com.amazon.opendistroforelasticsearch.commons.ConfigConstants
 import com.amazon.opendistroforelasticsearch.commons.authuser.User
+import com.amazon.opendistroforelasticsearch.alerting.util.SecurityAccess
 import org.apache.logging.log4j.LogManager
 import org.elasticsearch.action.ActionListener
 import org.elasticsearch.action.search.SearchRequest
@@ -77,11 +77,8 @@ class TransportGetDestinationsAction @Inject constructor(
         getDestinationsRequest: GetDestinationsRequest,
         actionListener: ActionListener<GetDestinationsResponse>
     ) {
-            val userStr = client.threadPool().threadContext.getTransient<String>(
-                    ConfigConstants.OPENDISTRO_SECURITY_USER_INFO_THREAD_CONTEXT
-            )
-            log.debug("User and roles string from thread context: $userStr")
-            val user: User? = User.parse(userStr)
+            val user: User? = SecurityAccess.resolveUser(client)
+            log.debug("Resolved user from security context: ${'$'}{user?.name}, roles: ${'$'}{user?.backendRoles}")
 
             val tableProp = getDestinationsRequest.table
 

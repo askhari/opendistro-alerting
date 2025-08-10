@@ -12,8 +12,8 @@ import com.amazon.opendistroforelasticsearch.alerting.util.AlertingException
 import com.amazon.opendistroforelasticsearch.alerting.util.IndexUtils
 import com.amazon.opendistroforelasticsearch.alerting.util.checkFilterByUserBackendRoles
 import com.amazon.opendistroforelasticsearch.alerting.util.checkUserFilterByPermissions
-import com.amazon.opendistroforelasticsearch.commons.ConfigConstants
 import com.amazon.opendistroforelasticsearch.commons.authuser.User
+import com.amazon.opendistroforelasticsearch.alerting.util.SecurityAccess
 import org.apache.logging.log4j.LogManager
 import org.elasticsearch.ElasticsearchStatusException
 import org.elasticsearch.action.ActionListener
@@ -68,9 +68,8 @@ class TransportIndexDestinationAction @Inject constructor(
     }
 
     override fun doExecute(task: Task, request: IndexDestinationRequest, actionListener: ActionListener<IndexDestinationResponse>) {
-        val userStr = client.threadPool().threadContext.getTransient<String>(ConfigConstants.OPENDISTRO_SECURITY_USER_INFO_THREAD_CONTEXT)
-        log.debug("User and roles string from thread context: $userStr")
-        val user: User? = User.parse(userStr)
+        val user: User? = SecurityAccess.resolveUser(client)
+        log.debug("Resolved user from security context: ${'$'}{user?.name}, roles: ${'$'}{user?.backendRoles}")
 
         if (!checkFilterByUserBackendRoles(filterByEnabled, user, actionListener)) {
             return
