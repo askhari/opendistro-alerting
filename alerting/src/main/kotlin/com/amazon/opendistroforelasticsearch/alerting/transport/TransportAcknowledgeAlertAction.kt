@@ -43,7 +43,6 @@ class TransportAcknowledgeAlertAction @Inject constructor(
 ) {
 
     override fun doExecute(task: Task, request: AcknowledgeAlertRequest, actionListener: ActionListener<AcknowledgeAlertResponse>) {
-        // Preserve the user's security context to avoid running as _system
         AcknowledgeHandler(client, actionListener, request).start()
     }
 

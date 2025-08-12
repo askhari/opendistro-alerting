@@ -12,7 +12,7 @@ import org.elasticsearch.common.util.concurrent.ThreadContext
  * This avoids reliance on Open Distro Security thread-context keys and works with X-Pack.
  *
  * Implementation uses reflection so we don't introduce a hard compile dependency on x-pack-core.
- * If security is disabled or classes are unavailable, returns null.
+ * This needs the plugin-security.policy file.
  */
 object SecurityAccess {
 
@@ -39,7 +39,7 @@ object SecurityAccess {
             // Map X-Pack roles to both roles and backendRoles in our User model for Filter-By to work
             User(principal, roles, roles, listOf())
         } catch (t: Throwable) {
-            // X-Pack not present or security disabled
+            // When X-Pack not present or security disabled
             null
         }
     }

@@ -56,7 +56,6 @@ class TransportSearchMonitorAction @Inject constructor(
         val user: User? = SecurityAccess.resolveUser(client)
         log.debug("Resolved user from security context: ${'$'}{user?.name}, roles: ${'$'}{user?.backendRoles}")
 
-        // Preserve the user's security context to avoid running as _system
         resolve(searchMonitorRequest, actionListener, user)
     }
 

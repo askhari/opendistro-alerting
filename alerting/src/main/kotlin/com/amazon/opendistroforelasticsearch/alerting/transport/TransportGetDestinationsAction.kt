@@ -115,7 +115,6 @@ class TransportGetDestinationsAction @Inject constructor(
             }
             searchSourceBuilder.query(queryBuilder)
 
-            // Preserve the user's security context to avoid running as _system
             resolve(searchSourceBuilder, actionListener, user)
     }
 

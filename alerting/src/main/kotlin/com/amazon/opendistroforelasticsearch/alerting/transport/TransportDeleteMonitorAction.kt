@@ -76,7 +76,7 @@ class TransportDeleteMonitorAction @Inject constructor(
         if (!checkFilterByUserBackendRoles(filterByEnabled, user, actionListener)) {
             return
         }
-        // Preserve the user's security context to avoid running as _system
+
         DeleteMonitorHandler(client, actionListener, deleteRequest, user, request.monitorId).resolveUserAndStart()
     }
 

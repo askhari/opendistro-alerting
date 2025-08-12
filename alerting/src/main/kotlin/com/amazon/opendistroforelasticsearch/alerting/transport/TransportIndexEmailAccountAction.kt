@@ -80,7 +80,6 @@ class TransportIndexEmailAccountAction @Inject constructor(
     }
 
     override fun doExecute(task: Task, request: IndexEmailAccountRequest, actionListener: ActionListener<IndexEmailAccountResponse>) {
-        // Preserve the user's security context to avoid running as _system
         IndexEmailAccountHandler(client, actionListener, request).start()
     }
 

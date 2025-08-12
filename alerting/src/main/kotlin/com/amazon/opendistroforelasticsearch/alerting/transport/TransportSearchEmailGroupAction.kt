@@ -61,7 +61,6 @@ class TransportSearchEmailGroupAction @Inject constructor(
             return
         }
 
-        // Preserve the user's security context to avoid running as _system
         client.search(searchRequest, object : ActionListener<SearchResponse> {
             override fun onResponse(response: SearchResponse) {
                 actionListener.onResponse(response)

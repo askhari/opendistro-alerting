@@ -72,7 +72,6 @@ class TransportIndexEmailGroupAction @Inject constructor(
     }
 
     override fun doExecute(task: Task, request: IndexEmailGroupRequest, actionListener: ActionListener<IndexEmailGroupResponse>) {
-        // Preserve the user's security context to avoid running as _system
         IndexEmailGroupHandler(client, actionListener, request).start()
     }
 

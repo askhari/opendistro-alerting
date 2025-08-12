@@ -46,7 +46,6 @@ class TransportExecuteMonitorAction @Inject constructor(
         val user: User? = SecurityAccess.resolveUser(client)
         log.debug("Resolved user from security context: ${'$'}{user?.name}, roles: ${'$'}{user?.backendRoles}")
 
-        // Preserve the user's security context to avoid running as _system
         val executeMonitor = fun(monitor: Monitor) {
             // Launch the coroutine; authentication info is already on the threadContext provided by the transport layer
             runner.launch {

@@ -76,7 +76,6 @@ class TransportGetMonitorAction @Inject constructor(
             return
         }
 
-        // Preserve the user's security context to avoid running as _system
         client.get(getRequest, object : ActionListener<GetResponse> {
             override fun onResponse(response: GetResponse) {
                 if (!response.isExists) {

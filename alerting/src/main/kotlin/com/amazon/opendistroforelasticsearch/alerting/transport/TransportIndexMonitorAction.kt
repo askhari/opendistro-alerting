@@ -197,7 +197,6 @@ class TransportIndexMonitorAction @Inject constructor(
 
         fun resolveUserAndStartForAD() {
             if (user == null) {
-                // Security is disabled, add empty user to Monitor. user is null for older versions.
                 request.monitor = request.monitor
                         .copy(user = User("", listOf(), listOf(), listOf()))
                 start()

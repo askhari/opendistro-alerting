@@ -80,7 +80,7 @@ class TransportGetEmailGroupAction @Inject constructor(
         val getRequest = GetRequest(SCHEDULED_JOBS_INDEX, getEmailGroupRequest.emailGroupID)
                 .version(getEmailGroupRequest.version)
                 .fetchSourceContext(getEmailGroupRequest.srcContext)
-        // Preserve the user's security context to avoid running as _system
+
         client.get(getRequest, object : ActionListener<GetResponse> {
             override fun onResponse(response: GetResponse) {
                 if (!response.isExists) {

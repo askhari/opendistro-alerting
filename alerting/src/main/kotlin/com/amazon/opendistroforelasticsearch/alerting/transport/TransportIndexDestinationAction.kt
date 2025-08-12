@@ -87,7 +87,6 @@ class TransportIndexDestinationAction @Inject constructor(
 
         fun resolveUserAndStart() {
             if (user == null) {
-                // Security is disabled, add empty user to destination. user is null for older versions.
                 request.destination = request.destination
                         .copy(user = User("", listOf(), listOf(), listOf()))
                 start()

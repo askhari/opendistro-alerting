@@ -65,7 +65,7 @@ class TransportDeleteEmailGroupAction @Inject constructor(
 
         val deleteRequest = DeleteRequest(ScheduledJob.SCHEDULED_JOBS_INDEX, request.emailGroupID)
             .setRefreshPolicy(request.refreshPolicy)
-        // Preserve the user's security context to avoid running as _system
+
         client.delete(deleteRequest, object : ActionListener<DeleteResponse> {
             override fun onResponse(response: DeleteResponse) {
                 actionListener.onResponse(response)
